@@ -1,0 +1,77 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>巴公房子 · 前台工作台</title>
+<style>
+*{box-sizing:border-box}body{max-width:1060px;margin:5vh auto;padding:0 22px;font:15px/1.7 "Microsoft YaHei",sans-serif;color:#342820}small,a{color:#963d26}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}h1,h2{font-family:SimSun,serif;margin:4px 0}#state{color:#796961;margin-bottom:24px}
+main{display:grid;grid-template-columns:32% minmax(0,1fr);gap:32px}nav{display:grid;align-content:start;gap:8px}button,input,textarea{font:inherit}
+button{background:#923b24;color:white;border-radius:22px;border:0;padding:9px 17px;cursor:pointer}button:hover{filter:brightness(.94)}
+button[disabled]{opacity:.5;cursor:default}nav button{color:#48332b;display:block;background:#faf8f5;text-align:left;width:100%;border-radius:12px}
+nav button[aria-current=true]{background:#f6e5dc;box-shadow:inset 3px 0 0 #983e27}
+nav small{display:block;overflow-wrap:anywhere}section{border-top:1px solid #eadcd3;padding:18px 0}
+#chat{max-height:45vh;overflow:auto;margin:12px 0}#chat p{border-radius:10px;padding:10px 16px;background:#f8f5f1;white-space:pre-wrap;overflow-wrap:anywhere;width:fit-content;max-width:90%}#chat .staff{margin-left:auto;background:#f7e6dc}
+textarea{resize:vertical;width:100%;border:1px solid #ded3cf;border-radius:12px;padding:12px;min-height:92px}#close{background:#f6efeb;color:#943d29}
+@media(max-width:650px){main{display:block}nav{max-height:30vh;overflow:auto}}
+</style>
+<header><div><small>BAGONG HOUSE</small><h1>前台工作台</h1></div><a href="/settings">服务设置</a></header>
+<div id="state" role="status">正在连接…</div>
+<main><nav id="queue" aria-label="住客请求"></nav>
+<section id="detail" hidden><div class="row"><h2 id="title"></h2><button id="close">结束接待</button></div><p id="summary"></p>
+<div id="chat" role="log"></div><button id="accept">接单</button>
+<form hidden><textarea maxlength="300" placeholder="回复住客，请勿索取证件号码或联系方式" required></textarea><div class="row"><small id="warn" role="status"></small><button id="reply">发送回复</button></div></form></section></main>
+<script>
+const $=id=>document.getElementById(id),form=document.querySelector('form'),input=document.querySelector('textarea');
+let code='',last='',seq=0;
+const drafts=new Map();
+async function api(data){
+ const r=await fetch('/api/staff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(5000)});
+ const result=await r.json();
+ if(!r.ok)throw Error(result.error);
+ return result;
+}
+function paint(jobs){
+ $('detail').hidden=!jobs.length;
+ const job=jobs.find(j=>j.code===code)||jobs[0];
+ if(code!==job?.code){
+   if(code)drafts.set(code,input.value);
+   code=job?.code||'';input.value=drafts.get(code)||'';$('warn').textContent='';
+ }
+ $('queue').replaceChildren();
+ for(const j of jobs){
+   const btn=document.createElement('button'),info=document.createElement('small');
+   btn.textContent=j.code+' · '+(j.status==='waiting'?'待接单':'接待中')+' · '+(j.lang?'EN':'中文');
+   btn.setAttribute('aria-current',String(j.code===code));info.textContent=j.summary;btn.append(info);
+   btn.onclick=()=>{drafts.set(code,input.value);code=j.code;input.value=drafts.get(code)||'';$('warn').textContent='';paint(jobs)};
+   $('queue').append(btn);
+ }
+ if(!job)return;
+ $('title').textContent=code+'　'+(job.lang?'英文咨询':'中文咨询');
+ $('summary').textContent=job.summary;
+ $('accept').hidden=job.status!=='waiting';form.hidden=!$('accept').hidden;
+ $('chat').replaceChildren();
+ for(const m of job.messages){
+   const p=document.createElement('p');if(m.staff)p.className='staff';
+   p.textContent=(m.staff?'前台　':'住客　')+m.text;$('chat').append(p);
+ }
+ $('chat').scrollTop=$('chat').scrollHeight;
+}
+async function refresh(){
+ const id=++seq;
+ try{
+  const {jobs}=await api({op:'list'});if(id!==seq)return;
+  $('state').textContent=jobs.length?'待接单 '+jobs.filter(j=>j.status==='waiting').length+'　接待中 '+jobs.filter(j=>j.status==='accepted').length:'当前没有待处理的住客请求';
+  const sig=JSON.stringify(jobs);if(last!==sig){last=sig;paint(jobs)}
+ }catch{$('state').textContent='连接中断，正在重连…'}
+}
+async function action(op,text){
+ const dest=code;$('reply').disabled=true;
+ try{
+  await api({op,code:dest,text});
+  if(op==='message'){drafts.delete(dest);if(code===dest)input.value=''}
+  $('warn').textContent='';await refresh();
+ }catch(e){$('warn').textContent=e.message==='sensitive'?'请勿发送敏感信息或链接。':'操作未完成，请刷新后重试。'}
+ finally{$('reply').disabled=false}
+}
+$('accept').onclick=()=>action('accept');
+$('close').onclick=()=>{if(confirm('确认结束 '+code+' 的接待？'))action('end')};
+form.onsubmit=e=>{e.preventDefault();if(input.value.trim())action('message',input.value)};
+refresh();setInterval(refresh,1800);
+</script></html>

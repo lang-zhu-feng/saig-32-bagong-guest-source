@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="referrer" content="no-referrer"><title>巴公房子 · 住客助手 | Bagong House</title>
+<link rel="stylesheet" href="style.css">
+<script id="connect-service">
+if(location.protocol==='file:'&&location.hash!=='#offline'){
+ let busy=false;
+ function probeService(){
+  if(busy||document.hidden)return;
+  const probe=new Image();busy=true;
+  probe.onerror=()=>{busy=false};
+  probe.onload=()=>{
+   busy=false;
+   if(!document.getElementById('question')?.value&&!document.querySelector('.turn,dialog[open]'))location.replace('http://127.0.0.1:18733/');
+  };
+  probe.src='http://127.0.0.1:18733/house.svg';
+ }
+ probeService();
+ setInterval(probeService,6500);
+}
+</script>
+</head><body>
+<main class="home">
+ <section class="hero" aria-label="巴公房子 · Bagong House">
+  <img src="house.svg" alt="武汉巴公房子红砖建筑与街道的航拍实景">
+  <div class="location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg><span id="place"></span></div>
+  <div class="brand"><div class="ornament"><i></i><svg viewBox="0 0 44 50" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 45h38M6 45V23h32v22M11 22V12h22v10M8 13h28M13 12Q22 -4 31 12M22 2v4M3 23h38M10 26v16m24 0V26M16 45V34a6 6 0 0 1 12 0v11M22 28v17M16 35h12M16 16v4m6-4v4m6-4v4"/></svg><i></i></div><h1>巴公房子</h1><small>BAGONG HOUSE</small></div>
+  <button id="credits" aria-label="照片信息" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 10v7m0-11v2"/></svg></button>
+ </section>
+ <section class="chat">
+  <header class="bar">
+   <div class="identity"><span id="avatar"></span><div><strong id="name"></strong><div id="mode"></div></div></div>
+   <div id="language"><button id="zh" lang="zh">中文</button><i></i><button id="en" lang="en">EN</button></div>
+   <button class="solid" id="transfer"></button>
+  </header>
+  <div id="memory" hidden></div>
+  <div class="tools"><span id="who"></span><button id="reset"></button></div>
+  <div id="log" role="log" aria-live="polite"></div>
+  <form id="compose" autocomplete="off">
+   <input type="text" id="question" autocomplete="off" maxlength="320" spellcheck="false" required><button class="solid" id="send"></button>
+  </form>
+  <div id="privacy"></div>
+  <footer><button id="about" aria-haspopup="dialog"></button><button id="openDesk"></button></footer>
+ </section>
+</main>
+<dialog id="details">
+ <form method="dialog"><button aria-label="关闭 / Close">×</button></form>
+ <h2 id="aboutTitle"></h2>
+ <p id="note"></p><p id="connection" hidden></p>
+ <p id="creditText"></p>
+ <a href="https://commons.wikimedia.org/wiki/File:20240526-巴公房子-正面.png" target="_blank" rel="noopener noreferrer">Saigyouji-Noriko · Wikimedia Commons ↗</a><br>
+ <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0 ↗</a>
+</dialog>
+<script src="guide.js"></script><script src="engine.js"></script><script src="app.js"></script>
+
+</body></html>

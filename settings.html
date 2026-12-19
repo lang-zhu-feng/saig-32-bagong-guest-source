@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>巴公房子 · 服务设置</title>
+<style>body{margin:7vh auto;max-width:560px;padding:0 22px;color:#312921;font:16px/1.75 'Microsoft YaHei',sans-serif}small,a{color:#913a25}h1{margin:8px 0 10px;font-family:SimSun,serif}p{font-size:14px;color:#645851}input[type=password]{display:block;font-size:18px;border:1px solid #cbbdb7;border-radius:9px;margin:12px 0 15px;width:100%;box-sizing:border-box;padding:14px}button{padding:12px 18px;border:0;border-radius:22px;background:#943e27;color:white;cursor:pointer;font:inherit}button:disabled{opacity:.6}#forget{background:#f6eeeb;color:#803819}section{padding:16px 0;border-top:1px solid #eccfc5;margin-top:22px}label{font-size:14px}a{margin-right:18px}output{display:block;white-space:pre-wrap;margin:20px 0;font-size:15px}#state{color:#8c3926}</style>
+<small>BAGONG HOUSE　 /　服务管理</small><h1>连接 DeepSeek</h1>
+<div id="state" role="status">正在检查连接…</div>
+<form autocomplete="off"><label>第 32 题专用 API 密钥<input type="password" maxlength="256" placeholder="粘贴专用密钥" autocomplete="new-password" id="key" spellcheck="false" required></label>
+<label><input type="checkbox" id="save"> 用当前 Windows 账户加密保存，下次启动自动加载</label>
+<p>点击后会用“巴公房子是哪一年建成的？”发起一次真实问答，按服务商标准计费。验证通过后电脑和扫码住客可共享本次服务的调用额度。密钥不会传到住客端。未勾选加密保存时，关闭服务后需重新输入。</p>
+<button id="verify">验证并启用</button> <button type="button" id="forget" hidden>断开并清除保存的密钥</button>
+</form><output id="result" aria-live="polite"></output>
+<section><a href="/">打开住客助手</a><a href="/staff" target="_blank" rel="noopener">前台工作台</a><a href="/qr" target="_blank" rel="noopener">手机二维码</a><p>手机请连接同一可信 Wi-Fi，扫码进入。保持启动窗口开启。前台人员请打开工作台接单，关闭服务会清除未完成的接待。</p><details><summary>手机扫码后打不开？</summary><p>检查电脑和手机是否连接同一 Wi-Fi，确认路由器允许设备互访。如果 Windows 阻止连接，右键项目目录内的「手机连接检查.cmd」，选择「以管理员身份运行」，核对地址后输入 YES。仅放行此程序在专用网络上的 8632 端口。再次运行并输入 REMOVE 可移除。</p></details></section>
+<script>
+const el=id=>document.getElementById(id);
+async function update(){
+ const s=await (await fetch('/api/status',{cache:'no-store'})).json();
+ el('state').textContent=s.mode==='live'?(s.verified?'已收到真实模型回复':'已加载专用密钥，等待首次模型回复')+' · '+s.model+' · '+s.used+'/'+s.limit:'尚未连接，请输入专用密钥';
+ el('forget').hidden=!s.configured;
+}
+async function setConfig(input){
+ el('verify').disabled=el('forget').disabled=true;
+ el('result').textContent=input.forget?'正在断开…':'正在核对真实回复，请稍候…';
+ try{
+  const res=await fetch('/api/configure',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
+  const data=await res.json();el('result').textContent=data.message||'配置失败，请重试。';
+  await update();
+ }catch{el('result').textContent='无法连接服务，请检查启动窗口。'}
+ finally{el('verify').disabled=el('forget').disabled=false}
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();const key=el('key').value.trim();el('key').value='';setConfig({key,save:el('save').checked})};
+el('forget').onclick=()=>{if(confirm('确认断开 DeepSeek，并删除第 32 题已保存的密钥？'))setConfig({forget:true})};
+function checkStatus(){if(!el('verify').disabled)update().catch(()=>el('state').textContent='服务连接中断，请重新运行启动程序。')}
+checkStatus();setInterval(checkStatus,6500);
+</script></html>
